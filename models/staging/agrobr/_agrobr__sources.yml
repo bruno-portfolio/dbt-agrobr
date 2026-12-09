@@ -3,9 +3,9 @@ version: 2
 sources:
 
   - name: agrobr
-    description: 'Datasets do agrobr 2.0.0: uma tabela por contrato.'
+    description: 'Datasets do agrobr 2.0.1: uma tabela por contrato.'
     config:
-      meta: {agrobr_version: 2.0.0}
+      meta: {agrobr_version: 2.0.1}
       external_location: read_parquet('{{ var("agrobr_dados", "dados") }}/{name}/*.parquet', union_by_name = true)
     tables:
       - name: producao_anual
