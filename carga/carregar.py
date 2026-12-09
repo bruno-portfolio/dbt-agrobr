@@ -242,12 +242,13 @@ def _ipca(hoje: date, destino: Path) -> Iterator[Carga]:
 def celulas_merra2() -> list[tuple[float, float]]:
     """Centros das células da grade MERRA-2 (0,5° × 0,625°) que contêm as coordenadas dos municípios.
 
-    O NASA POWER devolve o mesmo valor meteorológico para qualquer ponto dentro da célula.
+    O NASA POWER devolve o mesmo valor meteorológico para qualquer ponto dentro da célula. O `+ 0.0` tira o
+    sinal do -0.0 que o `round` dá a municípios logo ao sul do equador, e que mudaria o nome do arquivo da célula.
     """
     return [
         (lat, lon)
         for lat, lon in duckdb.sql(
-            f"select distinct round(lat / {GRADE_LAT_GRAUS}) * {GRADE_LAT_GRAUS},"
+            f"select distinct round(lat / {GRADE_LAT_GRAUS}) * {GRADE_LAT_GRAUS} + 0.0,"
             f" round(lon / {GRADE_LON_GRAUS}) * {GRADE_LON_GRAUS}"
             f" from '{MUNICIPIOS.as_posix()}' order by 1, 2"
         ).fetchall()

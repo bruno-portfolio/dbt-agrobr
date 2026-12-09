@@ -39,7 +39,8 @@ def recortar(origem: Path, destino: Path) -> None:
         con.execute(
             f"copy ({consulta.format(origem=fonte)}) to '{arquivo.as_posix()}' (format parquet)"
         )
-        linhas = con.sql(f"select count(*) from '{arquivo.as_posix()}'").fetchone()[0]
+        contagem = f"select count(*) from '{arquivo.as_posix()}'"
+        (linhas,) = con.sql(contagem).fetchall()[0]
         print(tabela, linhas)
 
 

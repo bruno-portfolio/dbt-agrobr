@@ -114,6 +114,13 @@ def test_clima_renova_a_celula_que_nao_cobre_o_ultimo_ano_da_pam(tmp_path):
     assert sum(renovar.values()) == len(renovar) - 1
 
 
+def test_celula_da_linha_do_equador_tem_latitude_sem_sinal(tmp_path, monkeypatch):
+    municipios = tmp_path / "municipios.csv"
+    municipios.write_text("lat,lon\n-0.0332,-50.1\n0.0389,-51.2\n", encoding="utf-8")
+    monkeypatch.setattr(carregar, "MUNICIPIOS", municipios)
+    assert [f"{lat:+.3f}" for lat, _ in carregar.celulas_merra2()] == ["+0.000"] * 2
+
+
 def test_carregar_nao_grava_resultado_vazio(tmp_path, monkeypatch):
     chamadas = []
     _grupo(

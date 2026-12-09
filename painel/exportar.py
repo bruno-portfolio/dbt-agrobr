@@ -125,7 +125,7 @@ def _mes(dia: Any) -> str:
 
 def periodos(con: duckdb.DuckDBPyConnection) -> dict[str, str]:
     def extremos(sql: str) -> tuple[Any, Any]:
-        return con.sql(sql).fetchone()
+        return con.sql(sql).fetchall()[0]
 
     pam = extremos("select min(ano), max(ano) from fct_brasil_ano")
     conab = extremos(
@@ -149,15 +149,15 @@ def conab_ultimo(con: duckdb.DuckDBPyConnection) -> str:
     levantamento, safra, publicacao = con.sql(
         "select levantamento, safra, data_publicacao from fct_estimativa_levantamento"
         " order by data_publicacao desc, safra desc limit 1"
-    ).fetchone()
+    ).fetchall()[0]
     return f"{levantamento}º levantamento da safra {safra}, de {publicacao:%d/%m/%Y}"
 
 
 def exportar(banco: Path, manifesto: Path, destino: Path, com_malhas: bool) -> None:
     con = duckdb.connect(str(banco), read_only=True)
-    mes_base = con.sql("select max(mes_base) from int_ipca__indice_mensal").fetchone()[
-        0
-    ]
+    (mes_base,) = con.sql(
+        "select max(mes_base) from int_ipca__indice_mensal"
+    ).fetchall()[0]
     gravar(
         destino,
         "meta",
