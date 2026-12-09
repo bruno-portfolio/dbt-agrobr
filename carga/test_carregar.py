@@ -156,6 +156,24 @@ def test_carregar_renova_mesmo_registrada(tmp_path, monkeypatch):
     assert chamadas == [1, 1]
 
 
+def test_carregar_nao_troca_parquet_por_resultado_menor(tmp_path, monkeypatch):
+    arquivo = tmp_path / "clima_celula" / "serie.parquet"
+    _parquet(arquivo, "select * from range(3) t(x)")
+    _grupo(
+        monkeypatch,
+        carregar.Carga(
+            "clima_celula",
+            "serie",
+            _chamada(pd.DataFrame({"x": [9]}), []),
+            renovar=True,
+        ),
+    )
+    assert asyncio.run(carregar.carregar("teste", tmp_path, HOJE)) == (1, 0)
+    assert carregar._linhas_gravadas(arquivo) == 3
+    erro = json.loads((tmp_path / "_erros.jsonl").read_text(encoding="utf-8"))
+    assert "menos que as 3" in erro["erro"]
+
+
 def test_carregar_registra_a_falha_e_segue(tmp_path, monkeypatch):
     async def quebra():
         raise RuntimeError("fonte fora do ar")

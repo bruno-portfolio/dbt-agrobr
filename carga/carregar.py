@@ -319,14 +319,29 @@ def _registrados(manifesto: Path) -> set[tuple[str, str]]:
         return {(r["tabela"], r["nome"]) for r in map(json.loads, linhas)}
 
 
+def _linhas_gravadas(arquivo: Path) -> int:
+    if not arquivo.exists():
+        return 0
+    return duckdb.sql(f"select count(*) from '{arquivo.as_posix()}'").fetchall()[0][0]
+
+
 async def _executar(carga: Carga, destino: Path) -> bool:
-    """Busca e grava a carga; resultado vazio (dado ainda não publicado) não grava nada nem apaga o anterior."""
+    """Busca e grava a carga; resultado vazio (dado ainda não publicado) não grava nada nem apaga o anterior.
+
+    Resultado com menos linhas que o Parquet atual conta como falha e mantém o anterior: é o que a fonte de
+    reserva devolve quando a primária cai (a Notícias Agrícolas traz só os dias recentes do CEPEA).
+    """
     inicio = datetime.now(UTC)
     try:
         df, meta = await carga.chamada()
         if df.empty:
             print(carga.nome, "sem dados publicados", flush=True)
             return True
+        gravadas = _linhas_gravadas(destino / carga.tabela / f"{carga.nome}.parquet")
+        if len(df) < gravadas:
+            raise ValueError(
+                f"{len(df)} linhas, menos que as {gravadas} já gravadas; mantido o anterior"
+            )
         arquivo = gravar(df, carga.tabela, carga.nome, destino)
         _registrar(
             destino / "_manifesto.jsonl",
