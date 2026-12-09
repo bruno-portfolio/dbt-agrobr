@@ -115,6 +115,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       issues: write
+      actions: read
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -122,14 +123,18 @@ jobs:
       PUBLICACAO: ${{ needs.publicar.result }}
       FALHAS: ${{ needs.atualizar.outputs.falhas }}
       FRESCOR: ${{ needs.atualizar.outputs.frescor }}
-      EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+      EXECUCAO: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
     steps:
       - name: Abre, comenta ou fecha a issue de acompanhamento
         run: |
           titulo="Atualização automática com problema"
           aberta=$(gh issue list --state open --search "in:title \"$titulo\"" --json number --jq '.[0].number // empty')
           problemas=()
-          [ "$RESULTADO" = "success" ] || problemas+=("o job de atualização terminou como \`$RESULTADO\`")
+          if [ "$RESULTADO" != "success" ]; then
+            passo=$(gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/attempts/$GITHUB_RUN_ATTEMPT/jobs" \
+              --jq '.jobs[] | select(.name == "atualizar") | .steps[] | select(.conclusion == "failure") | .name') || passo=""
+            problemas+=("o job de atualização terminou como \`$RESULTADO\`${passo:+ no passo \`$passo\`, e os passos seguintes não rodaram}")
+          fi
           [ "$PUBLICACAO" != "failure" ] || problemas+=("a publicação no Pages falhou")
           [ -z "$FALHAS" ] || problemas+=("cargas com falha (mantido o dado anterior): $FALHAS")
           [ "${FRESCOR:-0}" = "0" ] || problemas+=("\`dbt source freshness\` acusou fonte vencida")
